@@ -1,11 +1,11 @@
 Package: media-compressor
-Version: 1.0.0
+Version: 1.4.2
 Section: utils
 Priority: optional
 Architecture: arm64
 Maintainer: media-compressor <local@offline>
 Depends: python3 (>= 3.7), xdg-utils
-Description: 媒体压缩大师 - 离线图片/视频高速压缩工具
+Description: 压缩工厂 - 离线图片/视频高速压缩工具
  本地网页界面的图片与视频压缩软件，支持全格式，
  基于 FFmpeg(H.264/H.265) 与 Pillow，完全离线运行，
  专为银河麒麟(飞腾 ARM64)系统设计。
