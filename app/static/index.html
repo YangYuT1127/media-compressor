@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>压缩工厂⚙️</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;background:#0f1420;color:#e8ecf3;min-height:100vh}
+.bg{position:fixed;top:0;left:0;width:100%;height:100%;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s ease;z-index:-2}
+.bgm{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,14,22,0.42);z-index:-1}
+.wrap{max-width:1280px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:26px;font-weight:700;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+h1 span{color:#4da3ff}
+.credit{text-align:center;margin-top:10px;font-size:15px;color:#ffd166;font-weight:600;letter-spacing:1px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.sub{color:#c6cddb;font-size:13px;margin-top:6px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.status{font-size:12px;color:#9aa6bd;text-align:center;margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.card{background:rgba(23,30,46,0.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(80,100,140,0.35);border-radius:14px;padding:20px;margin-top:18px}
+#drop{border:2px dashed rgba(110,140,190,0.55);border-radius:14px;padding:30px 20px;text-align:center;cursor:pointer;transition:.2s;background:rgba(15,20,32,0.35)}
+#drop.over{border-color:#4da3ff;background:rgba(26,39,64,0.6)}
+#drop .big{font-size:36px}
+#drop p{margin-top:6px;color:#9aa5bb;font-size:13px}
+.layout{display:grid;grid-template-columns:420px 1fr;gap:18px;align-items:stretch}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.taskcard{display:flex;flex-direction:column}
+#files{flex:1;min-height:0;max-height:100%;overflow-y:auto;padding-right:4px}
+#files::-webkit-scrollbar{width:8px}
+#files::-webkit-scrollbar-track{background:rgba(15,20,32,0.4);border-radius:4px}
+#files::-webkit-scrollbar-thumb{background:rgba(80,100,140,0.5);border-radius:4px}
+#files::-webkit-scrollbar-thumb:hover{background:rgba(110,140,190,0.7)}
+label{display:block;font-size:13px;color:#9aa5bb;margin:12px 0 6px}
+select,input[type=number],input[type=text]{width:100%;background:rgba(15,20,32,0.7);border:1px solid rgba(80,100,140,0.45);color:#e8ecf3;border-radius:8px;padding:9px 10px;font-size:14px}
+input[type=range]{width:100%}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;background:rgba(15,20,32,0.7);border:1px solid rgba(80,100,140,0.45);color:#c6cddb;border-radius:8px;padding:9px 0;cursor:pointer;font-size:13px}
+.seg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.row{display:flex;gap:10px}
+.row>div{flex:1}
+.val{float:right;color:#4da3ff;font-size:13px}
+.btn{background:#2563eb;color:#fff;border:none;border-radius:10px;padding:11px 26px;font-size:14px;cursor:pointer;font-weight:600}
+.btn:disabled{background:#33415c;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1px solid #2c3a56;color:#9aa5bb;font-weight:400}
+.file{padding:12px 0;border-bottom:1px solid #212b40}
+.file:last-child{border-bottom:none}
+.frow{display:flex;align-items:center;gap:12px}
+.thumb{width:48px;height:48px;border-radius:8px;background:rgba(15,20,32,0.7);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.finfo{flex:1;min-width:0}
+.fname{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmeta{font-size:12px;color:#a8b2c6;margin-top:2px}
+.bar{height:6px;background:rgba(15,20,32,0.7);border-radius:4px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2563eb,#4da3ff);transition:width .3s}
+.bar i.err{background:#dc2626}
+.bar i.ok{background:#16a34a}
+.bar i.pause{background:#d97706}
+.res{font-size:12px;margin-top:5px;color:#4ade80}
+.res b{color:#fff}
+.acts{display:flex;gap:6px;flex-shrink:0}
+.mini{border:none;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;color:#fff;background:#33415c}
+.mini:hover{filter:brightness(1.2)}
+.mini.warn{background:#b45309}
+.mini.danger{background:#b91c1c}
+.dl{background:#16a34a;color:#fff;text-decoration:none;font-size:12px;padding:6px 12px;border-radius:7px}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(29,42,69,0.8);color:#7ea8e8}
+#empty{font-size:13px;color:#8a96ad;text-align:center;padding:14px}
+.taskhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tip{font-size:12px;color:#8a96ad;margin-top:8px;line-height:1.6}
+.file{padding:12px 0;border-bottom:1px solid rgba(80,100,140,0.25)}
+label{color:#b6bfd1}
+</style>
+</head>
+<body>
+<div class="bg" id="bg1"></div>
+<div class="bg" id="bg2"></div>
+<div class="bgm"></div>
+<div class="wrap">
+  <h1>压缩工厂<span>⚙️</span></h1>
+  <div class="credit">制作者：杨宇彤　联系方式：17783398214 / 15337862284</div>
+  <div class="sub">图片 / 视频 离线高速压缩</div>
+  <div class="status" id="envstatus">检测运行环境中…</div>
+
+  <div class="card">
+    <div id="drop">
+      <div class="big">📂</div>
+      <p><b>点击选择文件</b> 或拖拽文件到此处（支持批量）</p>
+      <p style="font-size:12px;margin-top:6px">图片：JPG / PNG / WebP / BMP / TIFF / GIF 等　视频：MP4 / MKV / AVI / MOV / FLV / WMV 等　音频：MP3 / WAV / FLAC / AAC / OGG / M4A 等</p>
+      <input type="file" id="picker" multiple hidden>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex;align-items:center;gap:10px;padding:14px 20px;flex-wrap:wrap">
+    <b style="white-space:nowrap">📁 输出目录</b>
+    <input type="text" id="outdir" style="flex:1;min-width:220px" placeholder="留空 = 不自动保存，仅手动下载">
+    <button class="btn ghost" onclick="saveOutdir()">保存设置</button>
+    <span class="tip" id="outdirMsg" style="margin:0"></span>
+  </div>
+
+  <div class="layout">
+    <!-- 左列：图片 + 视频 设置 -->
+    <div>
+      <div class="row" style="align-items:stretch">
+        <div class="card" style="margin-top:0">
+          <b>🖼️ 图片压缩设置</b>
+          <label>输出格式</label>
+          <select id="img_format">
+            <option value="origin">保持原格式</option>
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP（推荐，更小）</option>
+            <option value="bmp">BMP</option>
+            <option value="tiff">TIFF</option>
+          </select>
+          <label>质量 <span class="val" id="qv">80</span></label>
+          <input type="range" id="img_quality" min="10" max="100" value="80" oninput="qv.textContent=this.value">
+          <label>分辨率缩放 <span class="val" id="sv">100%</span></label>
+          <input type="range" id="img_scale" min="10" max="100" value="100" oninput="sv.textContent=this.value+'%'">
+        </div>
+
+        <div class="card" style="margin-top:0">
+          <b>🎵 音频压缩设置</b>
+          <label>输出格式</label>
+          <select id="a_format">
+            <option value="mp3" selected>MP3（默认）</option>
+            <option value="aac">AAC</option>
+            <option value="ogg">OGG</option>
+            <option value="wav">WAV</option>
+            <option value="flac">FLAC（无损）</option>
+          </select>
+          <label>音频比特率</label>
+          <select id="a_bitrate">
+            <option value="64">64 kbps（最小）</option>
+            <option value="96">96 kbps</option>
+            <option value="128" selected>128 kbps（默认）</option>
+            <option value="192">192 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="320">320 kbps（最高音质）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <b>🎬 视频压缩设置</b>
+        <label>压缩档位</label>
+        <div class="seg" id="presetSeg">
+          <button data-p="ultrafast" class="on">⚡ 极速</button>
+          <button data-p="fast">⚖️ 均衡</button>
+          <button data-p="medium">💎 高画质</button>
+        </div>
+        <label>编码器</label>
+        <select id="v_codec">
+          <option value="h264">H.264（默认，速度快兼容好）</option>
+          <option value="h265">H.265/HEVC（体积更小，速度慢）</option>
+        </select>
+        <label>编码方式</label>
+        <select id="v_rcmode" onchange="rcChange()">
+          <option value="vbr">VBR 动态码率（默认）</option>
+          <option value="crf">CRF 恒定画质</option>
+          <option value="cbr">CBR 固定码率</option>
+        </select>
+        <div class="row">
+          <div id="crfBox">
+            <label>画质 CRF <span class="val" id="cv">26</span></label>
+            <input type="range" id="v_crf" min="18" max="40" value="26" oninput="cv.textContent=this.value">
+          </div>
+          <div id="brBox" style="display:none">
+            <label>视频码率（Mbps）</label>
+            <input type="number" id="v_bitrate" min="0.1" max="50" step="0.1" value="2" placeholder="如 2">
+          </div>
+          <div>
+            <label>帧速率（帧/秒，0=不变）</label>
+            <input type="number" id="v_fps" min="0" max="120" value="25" placeholder="如 25">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>分辨率（留空=保持原分辨率）</label>
+            <div style="white-space:nowrap">
+              <input type="number" id="v_width" min="0" placeholder="宽" style="width:49%;display:inline-block">
+              <input type="number" id="v_height" min="0" placeholder="高" style="width:49%;display:inline-block;margin-left:2%">
+            </div>
+          </div>
+          <div>
+            <label>音频比特率</label>
+            <select id="v_audio">
+              <option value="64">64 kbps</option>
+              <option value="96">96 kbps</option>
+              <option value="128" selected>128 kbps</option>
+              <option value="192">192 kbps</option>
+              <option value="256">256 kbps</option>
+            </select>
+          </div>
+        </div>
+        <label>✂️ 视频裁剪（先裁剪再压缩，留空=不裁剪）</label>
+        <div class="row">
+          <div>
+            <input type="text" id="v_start" placeholder="开始时间，如 1m30s">
+          </div>
+          <div>
+            <input type="text" id="v_end" placeholder="结束时间，如 3m30s">
+          </div>
+        </div>
+        <div class="tip" style="margin-top:2px">支持写法：90（秒）、1:30、1m30s、00:01:30；压缩结果只保留该时间段</div>
+        <label>目标大小 MB（填 0 则不限制，如填 100 即压到约 100MB，优先于以上码率设置）</label>
+        <input type="number" id="v_target_mb" min="0" value="0" placeholder="0 = 不限制">
+        <div class="tip">💡 推荐设置（压缩约 80% 且不卡）：H.265 + CRF 26~28 + 极速档 + 保持原分辨率 + 音频 96k。<br>CRF 越小画质越好体积越大；28≈肉眼无损。卡顿多因档位太低或同时任务太多。</div>
+      </div>
+    </div>
+
+    <!-- 右列：任务列表 -->
+    <div class="card taskcard">
+      <div class="taskhead">
+        <b>📋 任务列表</b>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="dlAllBtn" onclick="downloadAll()" style="display:none">📦 批量下载</button>
+          <button class="btn ghost" onclick="clearAll()">清空任务</button>
+          <button class="btn" id="startBtn" onclick="startAll()">开始压缩</button>
+        </div>
+      </div>
+      <div id="files"><div id="empty">暂无文件，请先添加</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let files = [];
+let preset = "ultrafast";
+let allDoneNotified = false;
+const $ = id => document.getElementById(id);
+
+// ---- 全部完成提示音（一声短鸣）----
+function beep(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.25, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.6);
+  }catch(e){}
+}
+
+async function saveOutdir(){
+  const r = await fetch("/api/outdir", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({path: $("outdir").value})});
+  const d = await r.json();
+  $("outdirMsg").textContent = d.error ? ("❌ "+d.error)
+    : (d.outdir ? "✅ 已保存，压缩完成自动存入该目录" : "✅ 已关闭自动保存");
+  setTimeout(()=>{ $("outdirMsg").textContent=""; }, 4000);
+}
+
+// ---- 壁纸轮播：每 30 秒淡入淡出切换 ----
+(function(){
+  const imgs = ["/wallpapers/1.jpg","/wallpapers/2.jpg","/wallpapers/3.jpg","/wallpapers/4.jpg"];
+  imgs.forEach(s=>{ const i=new Image(); i.src=s; });
+  const b1=$("bg1"), b2=$("bg2");
+  const bgParam = parseInt(new URLSearchParams(location.search).get("bg")) || 0;
+  let cur=(bgParam>=1 && bgParam<=4) ? bgParam-1 : 0, front=b1, back=b2;
+  front.style.backgroundImage="url('"+imgs[cur]+"')";
+  front.style.opacity=1;
+  setInterval(()=>{
+    cur=(cur+1)%imgs.length;
+    back.style.backgroundImage="url('"+imgs[cur]+"')";
+    back.style.opacity=1;
+    front.style.opacity=0;
+    const t=front; front=back; back=t;
+  }, 30000);
+})();
+
+document.querySelectorAll("#presetSeg button").forEach(b=>{
+  b.onclick = ()=>{ preset=b.dataset.p;
+    document.querySelectorAll("#presetSeg button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); };
+});
+
+function rcChange(){
+  const m = $("v_rcmode").value;
+  $("crfBox").style.display = m==="crf" ? "" : "none";
+  $("brBox").style.display  = m==="crf" ? "none" : "";
+}
+
+const drop = $("drop"), picker = $("picker");
+drop.onclick = ()=>picker.click();
+picker.onchange = ()=>uploadFiles(picker.files);
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop", ev=>uploadFiles(ev.dataTransfer.files));
+
+function fmtSize(b){ if(b>=1<<30)return (b/(1<<30)).toFixed(2)+" GB";
+  if(b>=1<<20)return (b/(1<<20)).toFixed(1)+" MB"; return (b/1024).toFixed(0)+" KB"; }
+function fmtTime(s){ s=Math.round(s); if(s<60)return s+"s";
+  return Math.floor(s/60)+"m"+(s%60)+"s"; }
+
+async function uploadFiles(list){
+  // 关键：先同步拷贝文件列表，某些浏览器会在第一个 await 后回收 dataTransfer.files
+  const arr = [];
+  try{ for(let i=0;i<list.length;i++) arr.push(list[i]); }catch(e){}
+  if(!arr.length) return;
+  for(const f of arr){
+    try{
+      const el = addFileRow(f.name, "上传中…", 0.02);
+      const r = await fetch("/api/upload?filename="+encodeURIComponent(f.name),
+        {method:"PUT", body:f});
+      const d = await r.json();
+      if(d.error){ el.querySelector(".fmeta").textContent = "上传失败"; continue; }
+      if(d.kind==="unknown"){ el.querySelector(".fmeta").textContent = "❌ 不支持的格式";
+        el.querySelector("i").classList.add("err"); el.querySelector("i").style.width="100%"; continue; }
+      const meta = d.meta||{};
+      const mtxt = d.kind==="video"
+        ? (meta.duration?("时长 "+Math.round(meta.duration)+"s · "):"")+(meta.width?meta.width+"×"+meta.height:"")
+        : d.kind==="audio"
+        ? (meta.duration?("时长 "+Math.round(meta.duration)+"s"):"")
+        : (meta.width?meta.width+"×"+meta.height:"");
+      el.querySelector(".fmeta").textContent = fmtSize(d.size)+(mtxt?" · "+mtxt:"");
+      el.querySelector("i").style.width = "100%";
+      setTimeout(()=>{ el.querySelector("i").style.width="0"; }, 400);
+      files.push({id:d.id, name:d.name, kind:d.kind, size:d.size,
+                  duration:meta.duration||0, el});
+      setActs(files[files.length-1], "uploaded");
+    }catch(e){ /* 单个文件失败不影响其余 */ }
+  }
+  refresh();
+}
+
+function addFileRow(name, meta, prog){
+  $("empty") && $("empty").remove();
+  const div = document.createElement("div");
+  div.className = "file";
+  const icon = /\.(jpe?g|png|webp|bmp|tiff?|gif|ico)$/i.test(name) ? "🖼️"
+             : /\.(mp3|wav|flac|aac|ogg|m4a|wma|amr|opus|aiff?|ac3|ape|mka|ra|au|snd)$/i.test(name) ? "🎵" : "🎬";
+  div.innerHTML = `<div class="frow"><div class="thumb">${icon}</div>
+    <div class="finfo"><div class="fname">${name}</div>
+    <div class="fmeta">${meta}</div>
+    <div class="bar"><i style="width:${prog*100}%"></i></div>
+    <div class="res"></div></div>
+    <div class="acts"></div></div>`;
+  $("files").appendChild(div);
+  return div;
+}
+
+function cfg(){
+  return {
+    img_format: $("img_format").value,
+    img_quality: +$("img_quality").value,
+    img_scale: +$("img_scale").value,
+    a_bitrate: +$("a_bitrate").value,
+    a_format: $("a_format").value,
+    v_codec: $("v_codec").value,
+    v_rcmode: $("v_rcmode").value,
+    v_crf: +$("v_crf").value,
+    v_bitrate: +$("v_bitrate").value || 4,
+    v_fps: +$("v_fps").value || 0,
+    v_width: $("v_width").value,
+    v_height: $("v_height").value,
+    v_start: $("v_start").value.trim(),
+    v_end: $("v_end").value.trim(),
+    v_audio: +$("v_audio").value,
+    v_target_mb: +$("v_target_mb").value || 0,
+    v_preset: preset
+  };
+}
+
+async function startAll(){
+  if(!files.length) return;
+  $("startBtn").disabled = true;
+  allDoneNotified = false;
+  const c = cfg();
+  for(const f of files){
+    if(f.done || f.started) continue;
+    f.started = true;
+    f.el.querySelector(".fmeta").textContent = "排队中…";
+    const r = await fetch("/api/compress", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({id:f.id, name:f.name, kind:f.kind, duration:f.duration, cfg:c})});
+    const d = await r.json();
+    f.job = d.job;
+  }
+  listen();
+}
+
+async function jobAction(f, action){
+  await fetch("/api/"+action, {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({job:f.job})});
+}
+
+async function doRename(f){
+  const old = f.name.replace(/\.[^.]+$/,"");
+  const n = prompt("重命名文件（无需输入扩展名）：", old);
+  if(!n || !n.trim() || n.trim()===old) return;
+  if(!f.job){  // 未开始压缩：本地改名，压缩时随任务提交
+    const ext = f.name.match(/\.[^.]+$/);
+    f.name = n.trim() + (ext ? ext[0] : "");
+    f.el.querySelector(".fname").textContent = f.name;
+    return;
+  }
+  const r = await fetch("/api/rename", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({job:f.job, name:n.trim()})});
+  const d = await r.json();
+  if(d.error){ alert(d.error); return; }
+  f.name = d.name;
+  f.el.querySelector(".fname").textContent = d.name;
+}
+
+function setActs(f, status){
+  const box = f.el.querySelector(".acts");
+  box.innerHTML = "";
+  const rn = document.createElement("button");
+  rn.className = "mini";
+  rn.textContent = "✏️ 重命名";
+  rn.onclick = ()=>doRename(f);
+  box.appendChild(rn);
+  if(status==="running" || status==="paused"){
+    if(f.kind==="video" || f.kind==="audio"){
+      const p = document.createElement("button");
+      p.className = "mini warn";
+      p.textContent = status==="paused" ? "▶ 继续" : "⏸ 暂停";
+      p.onclick = ()=>jobAction(f, status==="paused" ? "resume" : "pause");
+      box.appendChild(p);
+    }
+    const c = document.createElement("button");
+    c.className = "mini danger";
+    c.textContent = "✕ 取消";
+    c.onclick = ()=>jobAction(f, "cancel");
+    box.appendChild(c);
+  } else if(status==="queued"){
+    const c = document.createElement("button");
+    c.className = "mini danger";
+    c.textContent = "✕ 取消";
+    c.onclick = ()=>jobAction(f, "cancel");
+    box.appendChild(c);
+  } else if(status==="done"){
+    const a = document.createElement("a");
+    a.className="dl"; a.textContent="下载";
+    a.href="/api/download?job="+f.job;
+    box.appendChild(a);
+  }
+}
+
+function listen(){
+  const es = new EventSource("/api/events");
+  es.onmessage = ev=>{
+    if(ev.data==="END"){ es.close(); $("startBtn").disabled=false; return; }
+    const jobs = JSON.parse(ev.data);
+    jobs.forEach(j=>{
+      const f = files.find(x=>x.job===j.id);
+      if(!f) return;
+      const bar = f.el.querySelector("i"), meta = f.el.querySelector(".fmeta"), res = f.el.querySelector(".res");
+      bar.style.width = (j.progress*100).toFixed(0)+"%";
+      if(j.status==="running"){
+        bar.classList.remove("pause");
+        meta.textContent = "压缩中 "+(j.progress*100).toFixed(0)+"%";
+      } else if(j.status==="paused"){
+        bar.classList.add("pause");
+        meta.textContent = "⏸ 已暂停 "+(j.progress*100).toFixed(0)+"%";
+      } else if(j.status==="queued") meta.textContent = "排队中…";
+      else if(j.status==="done"){
+        f.done = true; bar.classList.add("ok"); bar.style.width="100%";
+        const ratio = ((1-j.out_size/j.in_size)*100).toFixed(1);
+        meta.textContent = fmtSize(j.in_size)+" → "+fmtSize(j.out_size);
+        res.innerHTML = "✅ 完成，减小 <b>"+ratio+"%</b>　用时 <b>"+fmtTime(j.elapsed||0)+"</b>";
+      } else if(j.status==="cancelled"){
+        f.done = true; bar.classList.add("err");
+        meta.textContent = "🚫 已取消";
+      } else if(j.status==="error"){
+        f.done = true; bar.classList.add("err"); meta.textContent = "❌ "+(j.error||"压缩失败");
+      }
+      setActs(f, j.status);
+    });
+    $("dlAllBtn").style.display = jobs.some(j=>j.status==="done") ? "" : "none";
+    // 全部任务结束时提示一声
+    if(!allDoneNotified && files.length && files.every(f=>f.done)){
+      allDoneNotified = true;
+      beep();
+    }
+    refresh();
+  };
+}
+
+function downloadAll(){
+  window.location.href = "/api/download_all";
+}
+
+function refresh(){
+  $("startBtn").disabled = files.length===0 || files.every(f=>f.done||f.started);
+}
+
+async function clearAll(){
+  await fetch("/api/clear",{method:"POST"});
+  files = [];
+  $("files").innerHTML = '<div id="empty">暂无文件，请先添加</div>';
+  $("startBtn").disabled = false;
+  $("dlAllBtn").style.display = "none";
+}
+
+fetch("/api/status").then(r=>r.json()).then(d=>{
+  $("envstatus").textContent =
+    "引擎状态：FFmpeg "+(d.ffmpeg?"✓":"✗ 不可用")+"　图片引擎 "+(d.pillow?"✓":"✗ 不可用");
+  if(d.outdir) $("outdir").value = d.outdir;
+});
+rcChange();
+</script>
+</body>
+</html>

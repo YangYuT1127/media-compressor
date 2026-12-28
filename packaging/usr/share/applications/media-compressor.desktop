@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=压缩工厂
+Name[en_US]=Compress Factory
+Comment=图片/视频离线高速压缩工具
+Comment[en_US]=Offline image & video compressor
+Exec=/usr/bin/media-compressor
+Icon=media-compressor
+Terminal=true
+Type=Application
+Categories=Utility;AudioVideo;
+Keywords=压缩;视频;图片;compress;

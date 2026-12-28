@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+chmod +x /opt/media-compressor/bin/ffmpeg-arm64 2>/dev/null || true
+chmod +x /usr/bin/media-compressor 2>/dev/null || true
+chmod 644 /usr/share/applications/media-compressor.desktop 2>/dev/null || true
+update-desktop-database /usr/share/applications 2>/dev/null || true
+
+# 为所有已有用户生成桌面快捷方式（兼容「桌面」与「Desktop」目录名）
+for home in /home/* /root; do
+    [ -d "$home" ] || continue
+    for dname in 桌面 Desktop; do
+        desk="$home/$dname"
+        if [ -d "$desk" ]; then
+            cp /usr/share/applications/media-compressor.desktop "$desk/media-compressor.desktop"
+            chmod 755 "$desk/media-compressor.desktop"
+            owner=$(stat -c %U "$home" 2>/dev/null || echo root)
+            chown "$owner":"$owner" "$desk/media-compressor.desktop" 2>/dev/null || true
+            # 麒麟/Ubuntu 需要标记为“信任”才能双击运行
+            su - "$owner" -c "gio set '$desk/media-compressor.desktop' metadata::trusted true" 2>/dev/null || true
+        fi
+    done
+done
+exit 0

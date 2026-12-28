@@ -1,0 +1,5 @@
+#!/bin/bash
+# 媒体压缩大师 启动器
+cd /opt/media-compressor/app
+export MC_NO_BROWSER=0
+exec python3 /opt/media-compressor/app/server.py
