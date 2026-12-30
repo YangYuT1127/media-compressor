@@ -531,9 +531,10 @@ rcChange();
   .yyb-ov .yyb-x{top:7px;right:10px;width:28px;height:28px}
 }
 @media (prefers-reduced-motion:reduce){.yyb-ov,.yyb-ov .yyb-stage,.yyb-entry{transition:none!important}}
+__EXTRA_CSS__
 </style>
 
-<div class="yyb-slot" data-yy-placement="inline">
+<div class="yyb-slot __SLOT_MOD__" data-yy-placement="inline">
   <button class="yyb-entry" data-yy-blog-open type="button">
     <span>关于作者</span>
     <svg class="yyb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9L9 3M9 3H4.4M9 3v4.6"/></svg>
@@ -544,6 +545,7 @@ rcChange();
 (function(){
   if(window.__yyBlog) return; window.__yyBlog = 1;
   var BLOG = "./blog-offline.html";
+  var MOUNT = __MOUNT__;   /* {sel, mode:'append'|'after'}：把按钮搬进页面自己的位置 */
   var ov = null, lastFocus = null;
   function build(){
     ov = document.createElement('div');
@@ -569,6 +571,17 @@ rcChange();
     document.documentElement.style.overflow = '';
     try{ if(lastFocus && lastFocus.focus) lastFocus.focus(); }catch(e){}
   }
+  function mount(){
+    if(!MOUNT || !MOUNT.sel) return;
+    var slot = document.querySelector('.yyb-slot');
+    var host = document.querySelector(MOUNT.sel);
+    if(!slot || !host) return;
+    if(MOUNT.mode === 'after'){ host.parentNode.insertBefore(slot, host.nextSibling); }
+    else { host.appendChild(slot); }
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', mount); }
+  else { mount(); }
+
   document.addEventListener('click', function(e){
     var t = e.target.closest ? e.target.closest('[data-yy-blog-open]') : null;
     if(t){ e.preventDefault(); open(); }
